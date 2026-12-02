@@ -14,21 +14,40 @@ namespace JokiTask
     // FORM DAFTAR PESANAN AKTIF
     // =========================================================
 
+
+    // =========================================================
+    // FORM DAFTAR PESANAN AKTIF
+    // =========================================================
+
     public ref class DaftarPesananForm : public Form
     {
     private:
 
+        StackPesanan^ stack;
+
         DataGridView^ table;
 
-        Button^ btnTutup;
+        Button^ btnSelesaikan;
 
-        Label^ lblJumlah;
+        Button^ btnHapus;
+
+        Button^ btnTutup;
 
 
     public:
 
-        DaftarPesananForm(StackPesanan^ stack)
+        int IdPesananUntukDiselesaikan;
+
+        bool AdaPesananUntukDiselesaikan;
+
+        DaftarPesananForm(StackPesanan^ sumberStack)
         {
+            stack = sumberStack;
+
+            IdPesananUntukDiselesaikan = 0;
+
+            AdaPesananUntukDiselesaikan = false;
+
             this->Text =
                 "JokiTask - Daftar Pesanan";
 
@@ -84,7 +103,7 @@ namespace JokiTask
                 gcnew Label();
 
             info->Text =
-                "Urutan Stack: TOP -> Bawah";
+                "Urutan Stack: TOP -> Bawah | Pilih pesanan untuk menghapus";
 
             info->Font =
                 gcnew Drawing::Font(
@@ -137,11 +156,6 @@ namespace JokiTask
 
             table->BorderStyle =
                 BorderStyle::None;
-
-
-            // =================================================
-            // HEADER TABLE
-            // =================================================
 
             table->ColumnHeadersDefaultCellStyle->BackColor =
                 Color::FromArgb(5, 78, 105);
@@ -198,62 +212,110 @@ namespace JokiTask
 
 
             // =================================================
-            // MEMBACA STACK
+            // MEMUAT DATA STACK
             // =================================================
 
-            Pesanan^ current =
-                stack->getTop();
-
-            int posisi = 1;
-
-
-            while (current != nullptr)
-            {
-                int row =
-                    table->Rows->Add();
-
-
-                table->Rows[row]->Cells["Posisi"]->Value =
-                    posisi.ToString();
-
-
-                table->Rows[row]->Cells["ID"]->Value =
-                    current->id.ToString();
-
-
-                table->Rows[row]->Cells["Pelanggan"]->Value =
-                    current->namaPelanggan;
-
-
-                table->Rows[row]->Cells["Tugas"]->Value =
-                    current->namaTugas;
-
-
-                table->Rows[row]->Cells["Jenis"]->Value =
-                    current->jenisTugas;
-
-
-                table->Rows[row]->Cells["Deadline"]->Value =
-                    current->deadline;
-
-
-                table->Rows[row]->Cells["Harga"]->Value =
-                    "Rp " +
-                    current->harga.ToString("N0");
-
-
-                current =
-                    current->next;
-
-                posisi++;
-            }
-
+            MuatUlangTabel();
 
             this->Controls->Add(table);
 
 
             // =================================================
-            // TUTUP
+            // TOMBOL SELESAIKAN PESANAN
+            // =================================================
+
+            btnSelesaikan =
+                gcnew Button();
+
+            btnSelesaikan->Text =
+                "SELESAIKAN PESANAN";
+
+            btnSelesaikan->Location =
+                Point(320, 475);
+
+            btnSelesaikan->Size =
+                Drawing::Size(170, 40);
+
+            btnSelesaikan->BackColor =
+                Color::FromArgb(10, 110, 140);
+
+            btnSelesaikan->ForeColor =
+                Color::White;
+
+            btnSelesaikan->FlatStyle =
+                FlatStyle::Flat;
+
+            btnSelesaikan->FlatAppearance->BorderSize =
+                0;
+
+            btnSelesaikan->Font =
+                gcnew Drawing::Font(
+                    "Segoe UI",
+                    9,
+                    FontStyle::Bold
+                );
+
+            btnSelesaikan->Cursor =
+                Cursors::Hand;
+
+            btnSelesaikan->Click +=
+                gcnew EventHandler(
+                    this,
+                    &DaftarPesananForm::SelesaikanPilihan_Click
+                );
+
+            this->Controls->Add(btnSelesaikan);
+
+
+            // =================================================
+            // TOMBOL HAPUS
+            // =================================================
+
+            btnHapus =
+                gcnew Button();
+
+            btnHapus->Text =
+                "HAPUS PESANAN";
+
+            btnHapus->Location =
+                Point(510, 475);
+
+            btnHapus->Size =
+                Drawing::Size(170, 40);
+
+            btnHapus->BackColor =
+                Color::FromArgb(220, 53, 69);
+
+            btnHapus->ForeColor =
+                Color::White;
+
+            btnHapus->FlatStyle =
+                FlatStyle::Flat;
+
+            btnHapus->FlatAppearance->BorderSize =
+                0;
+
+            btnHapus->Font =
+                gcnew Drawing::Font(
+                    "Segoe UI",
+                    9,
+                    FontStyle::Bold
+                );
+
+            btnHapus->Cursor =
+                Cursors::Hand;
+
+            btnHapus->Click +=
+                gcnew EventHandler(
+                    this,
+                    &DaftarPesananForm::Hapus_Click
+                );
+
+            this->Controls->Add(btnHapus);
+
+
+            // =================================================
+            // TOMBOL TUTUP
             // =================================================
 
             btnTutup =
@@ -269,7 +331,7 @@ namespace JokiTask
                 Drawing::Size(170, 40);
 
             btnTutup->BackColor =
-                Color::FromArgb(57, 255, 20);
+                Color::FromArgb(20, 184, 166);
 
             btnTutup->ForeColor =
                 Color::Black;
@@ -290,19 +352,307 @@ namespace JokiTask
             btnTutup->Cursor =
                 Cursors::Hand;
 
-
             btnTutup->Click +=
                 gcnew EventHandler(
                     this,
                     &DaftarPesananForm::Tutup_Click
                 );
 
-
             this->Controls->Add(btnTutup);
         }
 
 
     private:
+
+        // =====================================================
+        // MUAT ULANG TABEL
+        // =====================================================
+
+        void MuatUlangTabel()
+        {
+            table->Rows->Clear();
+
+            Pesanan^ current =
+                stack->getTop();
+
+            int posisi = 1;
+
+            while (current != nullptr)
+            {
+                int row =
+                    table->Rows->Add();
+
+                table->Rows[row]->Cells["Posisi"]->Value =
+                    posisi.ToString();
+
+                table->Rows[row]->Cells["ID"]->Value =
+                    current->id.ToString();
+
+                table->Rows[row]->Cells["Pelanggan"]->Value =
+                    current->namaPelanggan;
+
+                table->Rows[row]->Cells["Tugas"]->Value =
+                    current->namaTugas;
+
+                table->Rows[row]->Cells["Jenis"]->Value =
+                    current->jenisTugas;
+
+                table->Rows[row]->Cells["Deadline"]->Value =
+                    current->deadline;
+
+                table->Rows[row]->Cells["Harga"]->Value =
+                    "Rp " + current->harga.ToString("N0");
+
+                current = current->next;
+
+                posisi++;
+            }
+        }
+
+
+        // =====================================================
+        // SELESAIKAN PESANAN YANG DIPILIH
+        // Mengirim ID pesanan ke MainForm.
+        // =====================================================
+
+        void SelesaikanPilihan_Click(
+            Object^ sender,
+            EventArgs^ e
+        )
+        {
+            // Periksa apakah ada baris yang dipilih.
+            if (table->SelectedRows->Count == 0)
+            {
+                MessageBox::Show(
+                    "Pilih satu pesanan yang ingin diselesaikan.",
+                    "Pilih Pesanan",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Warning
+                );
+
+                return;
+            }
+
+            // Ambil ID dari baris yang dipilih.
+            Object^ nilaiId =
+                table->SelectedRows[0]->Cells["ID"]->Value;
+
+            if (nilaiId == nullptr)
+            {
+                MessageBox::Show(
+                    "ID pesanan tidak valid.",
+                    "Kesalahan Data",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Error
+                );
+
+                return;
+            }
+
+            int idPesanan =
+                Convert::ToInt32(nilaiId);
+
+            // Simpan ID agar dapat diproses MainForm.
+            IdPesananUntukDiselesaikan = idPesanan;
+
+            AdaPesananUntukDiselesaikan = true;
+
+            // Tutup form dan kembalikan hasil ke MainForm.
+            this->DialogResult =
+                System::Windows::Forms::DialogResult::OK;
+
+            this->Close();
+        }
+
+
+        // =====================================================
+        // HAPUS PESANAN
+        // DELETE DATABASE + STACK
+        // =====================================================
+
+        void Hapus_Click(
+            Object^ sender,
+            EventArgs^ e
+        )
+        {
+            // -------------------------------------------------
+            // 1. PERIKSA PEMILIHAN BARIS
+            // -------------------------------------------------
+
+            if (table->SelectedRows->Count == 0)
+            {
+                MessageBox::Show(
+                    "Pilih pesanan yang ingin dihapus terlebih dahulu.",
+                    "Pilih Pesanan",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Warning
+                );
+
+                return;
+            }
+
+
+            // -------------------------------------------------
+            // 2. AMBIL ID PESANAN
+            // -------------------------------------------------
+
+            Object^ nilaiId =
+                table->SelectedRows[0]->Cells["ID"]->Value;
+
+            if (nilaiId == nullptr)
+            {
+                MessageBox::Show(
+                    "ID pesanan tidak valid.",
+                    "Kesalahan Data",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Error
+                );
+
+                return;
+            }
+
+            int idPesanan =
+                Convert::ToInt32(nilaiId);
+
+
+            // -------------------------------------------------
+            // 3. CARI DATA DI STACK
+            // -------------------------------------------------
+
+            Pesanan^ target =
+                stack->getTop();
+
+            while (
+                target != nullptr &&
+                target->id != idPesanan
+                )
+            {
+                target = target->next;
+            }
+
+            if (target == nullptr)
+            {
+                MessageBox::Show(
+                    "Pesanan tidak ditemukan di dalam Stack.\n"
+                    "Silakan buka kembali daftar pesanan.",
+                    "Data Tidak Ditemukan",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Warning
+                );
+
+                MuatUlangTabel();
+
+                return;
+            }
+
+
+            // -------------------------------------------------
+            // 4. KONFIRMASI PENGHAPUSAN
+            // -------------------------------------------------
+
+            String^ informasi =
+                "Apakah Anda yakin ingin menghapus pesanan ini?\n\n"
+
+                "ID         : " + target->id.ToString() + "\n"
+
+                "Pelanggan  : " + target->namaPelanggan + "\n"
+
+                "Tugas      : " + target->namaTugas + "\n"
+
+                "Jenis      : " + target->jenisTugas + "\n"
+
+                "Harga      : Rp " + target->harga.ToString("N0") + "\n\n"
+
+                "Data yang dihapus tidak akan masuk ke riwayat.";
+
+            System::Windows::Forms::DialogResult hasil =
+                MessageBox::Show(
+                    informasi,
+                    "Konfirmasi Hapus Pesanan",
+                    MessageBoxButtons::YesNo,
+                    MessageBoxIcon::Question
+                );
+
+            if (
+                hasil !=
+                System::Windows::Forms::DialogResult::Yes
+                )
+            {
+                return;
+            }
+
+
+            // -------------------------------------------------
+            // 5. HAPUS DARI DATABASE
+            // -------------------------------------------------
+
+            bool databaseBerhasil =
+                DatabaseManager::HapusPesanan(idPesanan);
+
+            if (!databaseBerhasil)
+            {
+                MessageBox::Show(
+                    "Pesanan gagal dihapus dari database.\n\n"
+                    "Data pada Stack tidak diubah.",
+                    "Penghapusan Gagal",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Error
+                );
+
+                return;
+            }
+
+
+            // -------------------------------------------------
+            // 6. HAPUS DARI STACK BERDASARKAN ID
+            // -------------------------------------------------
+
+            bool stackBerhasil =
+                stack->hapusDenganId(idPesanan);
+
+            if (!stackBerhasil)
+            {
+                MessageBox::Show(
+                    "Data berhasil dihapus dari database, "
+                    "tetapi gagal dihapus dari Stack.\n\n"
+                    "Silakan tutup dan buka kembali aplikasi "
+                    "untuk menyinkronkan data.",
+                    "Sinkronisasi Gagal",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Error
+                );
+
+                return;
+            }
+
+
+            // -------------------------------------------------
+            // 7. REFRESH TABEL
+            // -------------------------------------------------
+
+            MuatUlangTabel();
+
+
+            // -------------------------------------------------
+            // 8. NOTIFIKASI BERHASIL
+            // -------------------------------------------------
+
+            MessageBox::Show(
+                "Pesanan berhasil dihapus.\n\n"
+                "ID Pesanan : " + idPesanan.ToString() + "\n\n"
+                "Database : Terhapus\n"
+                "Stack    : Terhapus\n"
+                "Tabel    : Diperbarui",
+                "Hapus Berhasil",
+                MessageBoxButtons::OK,
+                MessageBoxIcon::Information
+            );
+        }
+
+
+        // =====================================================
+        // TUTUP
+        // =====================================================
 
         void Tutup_Click(
             Object^ sender,
@@ -610,7 +960,7 @@ namespace JokiTask
                 Drawing::Size(170, 40);
 
             btnTutup->BackColor =
-                Color::FromArgb(57, 255, 20);
+                Color::FromArgb(20, 184, 166);
 
             btnTutup->ForeColor =
                 Color::Black;
@@ -719,7 +1069,7 @@ namespace JokiTask
                 FormStartPosition::CenterParent;
 
             this->BackColor =
-                Color::FromArgb(10, 40, 55);
+                Color::FromArgb(245, 249, 250);
 
             this->FormBorderStyle =
                 System::Windows::Forms::FormBorderStyle::FixedSingle;
@@ -747,11 +1097,7 @@ namespace JokiTask
                 );
 
             title->ForeColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             title->Location =
                 Point(35, 25);
@@ -963,14 +1309,10 @@ namespace JokiTask
                 Drawing::Size(190, 45);
 
             btnSimpan->BackColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             btnSimpan->ForeColor =
-                Color::Black;
+                Color::White;
 
             btnSimpan->FlatStyle =
                 FlatStyle::Flat;
@@ -1019,9 +1361,9 @@ namespace JokiTask
 
             btnBatal->BackColor =
                 Color::FromArgb(
-                    30,
-                    70,
-                    85
+                    100,
+                    116,
+                    125
                 );
 
             btnBatal->ForeColor =
@@ -1082,7 +1424,7 @@ namespace JokiTask
                 true;
 
             label->ForeColor =
-                Color::White;
+                Color::FromArgb(45, 65, 70);
 
             label->Font =
                 gcnew Drawing::Font(
@@ -1215,6 +1557,8 @@ namespace JokiTask
         StackPesanan^ stack;
 
         Panel^ stackPanel;
+
+        Label^ lblJumlah;
 
         Button^ btnRefresh;
 
@@ -1432,11 +1776,7 @@ namespace JokiTask
                 Drawing::Size(160, 40);
 
             btnTutup->BackColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             btnTutup->ForeColor =
                 Color::Black;
@@ -1508,11 +1848,7 @@ namespace JokiTask
                 );
 
             topLabel->ForeColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             topLabel->Location =
                 Point(25, 18);
@@ -1540,11 +1876,7 @@ namespace JokiTask
                 );
 
             topLine->BackColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             stackPanel->Controls->Add(topLine);
 
@@ -1921,6 +2253,8 @@ namespace JokiTask
 
         Panel^ contentPanel;
 
+        Panel^ dashboardPanel;
+
         Label^ lblTotal;
 
         Label^ lblAktif;
@@ -2030,9 +2364,9 @@ namespace JokiTask
 
             header->BackColor =
                 Color::FromArgb(
-                    10,
-                    110,
-                    140
+                    15,
+                    118,
+                    110
                 );
 
             this->Controls->Add(
@@ -2058,9 +2392,9 @@ namespace JokiTask
 
             sidebar->BackColor =
                 Color::FromArgb(
-                    5,
-                    78,
-                    105
+                    20,
+                    55,
+                    65
                 );
 
             this->Controls->Add(
@@ -2095,6 +2429,32 @@ namespace JokiTask
                 contentPanel
             );
 
+            // =================================================
+// DASHBOARD PAGE
+// =================================================
+
+            dashboardPanel =
+                gcnew Panel();
+
+            dashboardPanel->Location =
+                Point(0, 0);
+
+            dashboardPanel->Size =
+                Drawing::Size(960, 640);
+
+            dashboardPanel->BackColor =
+                Color::FromArgb(
+                    242,
+                    247,
+                    249
+                );
+
+            dashboardPanel->Visible = true;
+            dashboardPanel->Dock = DockStyle::Fill;
+
+            contentPanel->Controls->Add(
+                dashboardPanel
+            );
 
             // =================================================
             // HEADER TITLE
@@ -2145,11 +2505,7 @@ namespace JokiTask
                 );
 
             online->ForeColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             online->Location =
                 Point(1000, 25);
@@ -2180,11 +2536,7 @@ namespace JokiTask
                 );
 
             logo->ForeColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             logo->Location =
                 Point(40, 35);
@@ -2244,11 +2596,7 @@ namespace JokiTask
                 );
 
             garis->BackColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             sidebar->Controls->Add(
                 garis
@@ -2282,7 +2630,7 @@ namespace JokiTask
 
             Button^ btnPesanan =
                 CreateMenuButton(
-                    "Daftar Pesanan",
+                    "Pesanan",
                     190
                 );
 
@@ -2308,11 +2656,7 @@ namespace JokiTask
                 );
 
             btnTambah->BackColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             btnTambah->ForeColor =
                 Color::Black;
@@ -2329,34 +2673,13 @@ namespace JokiTask
 
 
             // =================================================
-            // SELESAIKAN
-            // =================================================
-
-            Button^ btnSelesai =
-                CreateMenuButton(
-                    "Selesaikan Pesanan",
-                    300
-                );
-
-            btnSelesai->Click +=
-                gcnew EventHandler(
-                    this,
-                    &MainForm::Selesaikan_Click
-                );
-
-            sidebar->Controls->Add(
-                btnSelesai
-            );
-
-
-            // =================================================
             // RIWAYAT
             // =================================================
 
             Button^ btnRiwayat =
                 CreateMenuButton(
-                    "Riwayat Pesanan",
-                    355
+                    "Riwayat",
+                    300
                 );
 
             btnRiwayat->Click +=
@@ -2377,7 +2700,7 @@ namespace JokiTask
             Button^ btnVisualStack =
                 CreateMenuButton(
                     "Visualisasi Stack",
-                    410
+                    355
                 );
 
             btnVisualStack->Click +=
@@ -2410,6 +2733,57 @@ namespace JokiTask
             sidebar->Controls->Add(
                 btnKeluar
             );
+
+
+            // =================================================
+            // DASHBOARD HEADING
+            // =================================================
+
+            Label^ dashboardTitle =
+                gcnew Label();
+
+            dashboardTitle->Text =
+                "Ringkasan Dashboard";
+
+            dashboardTitle->Font =
+                gcnew Drawing::Font(
+                    "Segoe UI",
+                    19,
+                    FontStyle::Bold
+                );
+
+            dashboardTitle->ForeColor =
+                Color::FromArgb(30, 55, 62);
+
+            dashboardTitle->Location =
+                Point(22, 18);
+
+            dashboardTitle->AutoSize = true;
+
+            dashboardPanel->Controls->Add(dashboardTitle);
+
+
+            Label^ dashboardSubtitle =
+                gcnew Label();
+
+            dashboardSubtitle->Text =
+                "Pantau pesanan dan aktivitas JokiTask";
+
+            dashboardSubtitle->Font =
+                gcnew Drawing::Font(
+                    "Segoe UI",
+                    9
+                );
+
+            dashboardSubtitle->ForeColor =
+                Color::FromArgb(115, 130, 135);
+
+            dashboardSubtitle->Location =
+                Point(24, 49);
+
+            dashboardSubtitle->AutoSize = true;
+
+            dashboardPanel->Controls->Add(dashboardSubtitle);
 
 
             // =================================================
@@ -2464,18 +2838,21 @@ namespace JokiTask
                 gcnew Panel();
 
             topPanel->Location =
-                Point(20, 180);
+                Point(20, 235);
 
             topPanel->Size =
                 Drawing::Size(
                     880,
-                    150
+                    170
                 );
 
             topPanel->BackColor =
                 Color::White;
 
-            contentPanel->Controls->Add(
+            topPanel->BorderStyle =
+                BorderStyle::FixedSingle;
+
+            dashboardPanel->Controls->Add(
                 topPanel
             );
 
@@ -2528,7 +2905,7 @@ namespace JokiTask
             lblTopInfo->Size =
                 Drawing::Size(
                     820,
-                    80
+                    95
                 );
 
             lblTopInfo->Font =
@@ -2572,9 +2949,9 @@ namespace JokiTask
 
             button->BackColor =
                 Color::FromArgb(
-                    8,
-                    90,
-                    118
+                    27,
+                    76,
+                    83
                 );
 
             button->ForeColor =
@@ -2613,18 +2990,21 @@ namespace JokiTask
                 gcnew Panel();
 
             card->Location =
-                Point(x, 25);
+                Point(x, 82);
 
             card->Size =
                 Drawing::Size(
                     200,
-                    120
+                    125
                 );
 
             card->BackColor =
                 Color::White;
 
-            contentPanel->Controls->Add(
+            card->BorderStyle =
+                BorderStyle::FixedSingle;
+
+            dashboardPanel->Controls->Add(
                 card
             );
 
@@ -2641,16 +3021,12 @@ namespace JokiTask
 
             accent->Size =
                 Drawing::Size(
-                    6,
-                    120
+                    5,
+                    125
                 );
 
             accent->BackColor =
-                Color::FromArgb(
-                    57,
-                    255,
-                    20
-                );
+                Color::FromArgb(20, 184, 166);
 
             card->Controls->Add(
                 accent
@@ -2701,7 +3077,7 @@ namespace JokiTask
             valueLabel->Font =
                 gcnew Drawing::Font(
                     "Segoe UI",
-                    23,
+                    title->Contains("PENDAPATAN") ? 17.0f : 23.0f,
                     FontStyle::Bold
                 );
 
@@ -2818,12 +3194,25 @@ namespace JokiTask
         // =====================================================
         // DASHBOARD
         // =====================================================
-
         void Dashboard_Click(
             Object^ sender,
             EventArgs^ e
         )
         {
+            // Halaman lain (misalnya Riwayat) dapat mengosongkan
+            // contentPanel. Masukkan kembali dashboard sebelum ditampilkan.
+            contentPanel->Controls->Clear();
+
+            dashboardPanel->Visible = true;
+
+            if (!contentPanel->Controls->Contains(dashboardPanel))
+            {
+                contentPanel->Controls->Add(dashboardPanel);
+            }
+
+            dashboardPanel->Dock = DockStyle::Fill;
+            dashboardPanel->BringToFront();
+
             RefreshDashboard();
         }
 
@@ -2901,14 +3290,22 @@ namespace JokiTask
         // DAFTAR PESANAN
         // =====================================================
 
+
+        // =====================================================
+        // DAFTAR PESANAN
+        // =====================================================
+
+
+        // =====================================================
+        // DAFTAR PESANAN
+        // =====================================================
+
         void Pesanan_Click(
             Object^ sender,
             EventArgs^ e
         )
         {
-            if (
-                stackPesanan->isEmpty()
-                )
+            if (stackPesanan->isEmpty())
             {
                 MessageBox::Show(
                     "Belum ada pesanan aktif.",
@@ -2920,15 +3317,147 @@ namespace JokiTask
                 return;
             }
 
-
             DaftarPesananForm^ form =
                 gcnew DaftarPesananForm(
                     stackPesanan
                 );
 
+            form->ShowDialog(this);
 
-            form->ShowDialog(
-                this
+            // Jika pengguna memilih Selesaikan Pesanan,
+            // proses ID yang dikirim dari DaftarPesananForm.
+            if (form->AdaPesananUntukDiselesaikan)
+            {
+                SelesaikanPesananDenganId(
+                    form->IdPesananUntukDiselesaikan
+                );
+            }
+
+            // Perbarui Dashboard setelah form ditutup.
+            RefreshDashboard();
+        }
+
+
+
+        // =====================================================
+        // SELESAIKAN PESANAN BERDASARKAN ID
+        // DATABASE + STACK AKTIF + STACK RIWAYAT
+        // =====================================================
+
+        void SelesaikanPesananDenganId(int idPesanan)
+        {
+            // 1. Cari pesanan berdasarkan ID.
+            Pesanan^ target =
+                stackPesanan->getTop();
+
+            while (
+                target != nullptr &&
+                target->id != idPesanan
+                )
+            {
+                target = target->next;
+            }
+
+            if (target == nullptr)
+            {
+                MessageBox::Show(
+                    "Pesanan tidak ditemukan di Stack aktif.",
+                    "Data Tidak Ditemukan",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Warning
+                );
+
+                return;
+            }
+
+            // 2. Konfirmasi penyelesaian.
+            String^ informasi =
+                "Apakah Anda yakin ingin menyelesaikan pesanan ini?\n\n"
+                "ID         : " + target->id.ToString() + "\n"
+                "Pelanggan  : " + target->namaPelanggan + "\n"
+                "Tugas      : " + target->namaTugas + "\n"
+                "Jenis      : " + target->jenisTugas + "\n"
+                "Harga      : Rp " + target->harga.ToString("N0") + "\n\n"
+                "Pesanan akan dipindahkan ke Riwayat.";
+
+            System::Windows::Forms::DialogResult hasil =
+                MessageBox::Show(
+                    informasi,
+                    "Konfirmasi Selesaikan Pesanan",
+                    MessageBoxButtons::YesNo,
+                    MessageBoxIcon::Question
+                );
+
+            if (
+                hasil !=
+                System::Windows::Forms::DialogResult::Yes
+                )
+            {
+                return;
+            }
+
+            // 3. Simpan data sebelum menghapus node.
+            double hargaPesanan = target->harga;
+
+            // 4. Perbarui status di database terlebih dahulu.
+            bool databaseBerhasil =
+                DatabaseManager::TandaiSelesai(idPesanan);
+
+            if (!databaseBerhasil)
+            {
+                MessageBox::Show(
+                    "Pesanan gagal diselesaikan.\n"
+                    "Database tidak berhasil diperbarui.\n\n"
+                    "Stack tidak diubah.",
+                    "Database Error",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Error
+                );
+
+                return;
+            }
+
+            // 5. Salin pesanan ke Stack riwayat.
+            stackRiwayat->pushSalinan(target);
+
+            // 6. Hapus pesanan dari Stack aktif berdasarkan ID.
+            bool stackBerhasil =
+                stackPesanan->hapusDenganId(idPesanan);
+
+            if (!stackBerhasil)
+            {
+                MessageBox::Show(
+                    "Database berhasil diperbarui, tetapi "
+                    "pesanan gagal dihapus dari Stack aktif.\n\n"
+                    "Silakan buka kembali aplikasi untuk "
+                    "memuat ulang data dari database.",
+                    "Sinkronisasi Gagal",
+                    MessageBoxButtons::OK,
+                    MessageBoxIcon::Error
+                );
+
+                return;
+            }
+
+            // 7. Perbarui statistik.
+            jumlahSelesai++;
+
+            totalPendapatan += hargaPesanan;
+
+            // 8. Perbarui Dashboard.
+            RefreshDashboard();
+
+            // 9. Notifikasi.
+            MessageBox::Show(
+                "Pesanan berhasil diselesaikan!\n\n"
+                "ID Pesanan : " + idPesanan.ToString() + "\n"
+                "Database   : Status Selesai\n"
+                "Stack Aktif: Dihapus berdasarkan ID\n"
+                "Riwayat    : Pesanan ditambahkan\n"
+                "Dashboard  : Diperbarui",
+                "Pesanan Berhasil Diselesaikan",
+                MessageBoxButtons::OK,
+                MessageBoxIcon::Information
             );
         }
 
@@ -2938,161 +3467,53 @@ namespace JokiTask
         // POP
         // =====================================================
 
+      // GANTI SELURUH fungsi Selesaikan_Click lama di MainForm.h
+// dengan fungsi berikut.
+
+
+        // =====================================================
+        // SELESAIKAN PESANAN
+        // PILIH PESANAN DARI DAFTAR AKTIF
+        // =====================================================
+
         void Selesaikan_Click(
             Object^ sender,
             EventArgs^ e
         )
         {
-            if (
-                stackPesanan->isEmpty()
-                )
+            if (stackPesanan->isEmpty())
             {
                 MessageBox::Show(
-                    "Tidak ada pesanan aktif.\n\n"
-                    "Stack sedang kosong.",
-                    "Stack Kosong",
-                    MessageBoxButtons::OK,
-                    MessageBoxIcon::Warning
-                );
-
-                return;
-            }
-
-
-            // -------------------------------------------------
-            // AMBIL TOP
-            // -------------------------------------------------
-
-            Pesanan^ topPesanan =
-                stackPesanan->getTop();
-
-
-            // -------------------------------------------------
-            // INFORMASI
-            // -------------------------------------------------
-
-            String^ informasi =
-                "Pesanan TOP akan diselesaikan.\n\n"
-
-                "ID          : " +
-                topPesanan->id.ToString() +
-
-                "\n"
-
-                "Pelanggan   : " +
-                topPesanan->namaPelanggan +
-
-                "\n"
-
-                "Tugas       : " +
-                topPesanan->namaTugas +
-
-                "\n"
-
-                "Jenis       : " +
-                topPesanan->jenisTugas +
-
-                "\n"
-
-                "Harga       : Rp " +
-                topPesanan->harga.ToString("N0") +
-
-                "\n\n"
-
-                "Operasi     : POP";
-
-
-            // -------------------------------------------------
-            // KONFIRMASI
-            // -------------------------------------------------
-
-            System::Windows::Forms::DialogResult hasil =
-                MessageBox::Show(
-                    informasi,
-                    "Konfirmasi POP",
-                    MessageBoxButtons::YesNo,
-                    MessageBoxIcon::Question
-                );
-
-
-            if (
-                hasil !=
-                System::Windows::Forms::
-                DialogResult::Yes
-                )
-            {
-                return;
-            }
-
-
-            // -------------------------------------------------
-            // UPDATE DATABASE TERLEBIH DAHULU
-            // -------------------------------------------------
-
-            bool databaseBerhasil =
-                DatabaseManager::TandaiSelesai(
-                    topPesanan->id
-                );
-
-
-            if (!databaseBerhasil)
-            {
-                MessageBox::Show(
-                    "Pesanan tidak dapat diselesaikan karena "
-                    "database gagal diperbarui.",
-                    "Database Error",
-                    MessageBoxButtons::OK,
-                    MessageBoxIcon::Error
-                );
-
-                return;
-            }
-
-
-            // -------------------------------------------------
-            // SALIN KE RIWAYAT
-            // -------------------------------------------------
-
-            stackRiwayat->pushSalinan(
-                topPesanan
-            );
-
-
-            // -------------------------------------------------
-            // POP
-            // -------------------------------------------------
-
-            bool berhasil =
-                stackPesanan->pop();
-
-
-            // -------------------------------------------------
-            // HASIL
-            // -------------------------------------------------
-
-            if (
-                berhasil
-                )
-            {
-                // Pendapatan hanya ditambahkan jika POP berhasil.
-                totalPendapatan +=
-                    topPesanan->harga;
-
-                jumlahSelesai++;
-
-                RefreshDashboard();
-
-
-                MessageBox::Show(
-                    "Pesanan berhasil diselesaikan.\n\n"
-                    "Operasi : POP\n"
-                    "Pesanan telah dipindahkan ke Riwayat.",
-                    "POP Berhasil",
+                    "Belum ada pesanan aktif.",
+                    "Selesaikan Pesanan",
                     MessageBoxButtons::OK,
                     MessageBoxIcon::Information
                 );
+
+                return;
             }
+
+            // Tampilkan daftar seluruh pesanan aktif.
+            DaftarPesananForm^ form =
+                gcnew DaftarPesananForm(
+                    stackPesanan
+                );
+
+            form->ShowDialog(this);
+
+            // Periksa apakah pengguna memilih pesanan.
+            if (form->AdaPesananUntukDiselesaikan)
+            {
+                SelesaikanPesananDenganId(
+                    form->IdPesananUntukDiselesaikan
+                );
+            }
+
+            // Perbarui dashboard.
+            RefreshDashboard();
         }
+
+
 
 
         // =====================================================
@@ -3114,6 +3535,27 @@ namespace JokiTask
             );
         }
 
+        // Menampilkan Form sebagai halaman di dalam contentPanel.
+        void TampilkanHalaman(Form^ halaman)
+        {
+            // Lepaskan halaman sebelumnya tanpa menghapus objek dashboard.
+            contentPanel->Controls->Clear();
+
+            dashboardPanel->Visible = false;
+
+            halaman->TopLevel = false;
+
+            halaman->FormBorderStyle =
+                System::Windows::Forms::FormBorderStyle::None;
+
+            halaman->Dock = DockStyle::Fill;
+
+            contentPanel->Controls->Add(halaman);
+
+            halaman->Show();
+
+            halaman->BringToFront();
+        }
 
         // =====================================================
         // RIWAYAT
@@ -3125,14 +3567,9 @@ namespace JokiTask
         )
         {
             RiwayatPesananForm^ form =
-                gcnew RiwayatPesananForm(
-                    stackRiwayat
-                );
+                gcnew RiwayatPesananForm(stackRiwayat);
 
-
-            form->ShowDialog(
-                this
-            );
+            TampilkanHalaman(form);
         }
 
 

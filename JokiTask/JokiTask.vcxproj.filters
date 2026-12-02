@@ -21,7 +21,7 @@
     <ClCompile Include="Main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\..\..\download\sqlite-amalgamation-3540100\sqlite-amalgamation-3540100\sqlite3.c">
+    <ClCompile Include="SQLite\sqlite3.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

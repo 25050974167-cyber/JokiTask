@@ -1,3 +1,4 @@
+
 #pragma once
 
 using namespace System;
@@ -51,6 +52,11 @@ namespace JokiTask
         int nextId;
 
     public:
+
+        // =====================================================
+        // CONSTRUCTOR
+        // =====================================================
+
         StackPesanan()
         {
             top = nullptr;
@@ -81,14 +87,14 @@ namespace JokiTask
 
             pesanan->next = top;
             top = pesanan;
+
             jumlah++;
             nextId++;
         }
 
         // =====================================================
         // PUSH DENGAN ID
-        // Dipakai saat mengambil data dari database.
-        // ID lama dipertahankan.
+        // Digunakan saat mengambil data dari database.
         // =====================================================
 
         void pushDenganId(
@@ -111,6 +117,7 @@ namespace JokiTask
 
             pesanan->next = top;
             top = pesanan;
+
             jumlah++;
 
             if (idPesanan >= nextId)
@@ -121,6 +128,8 @@ namespace JokiTask
 
         // =====================================================
         // PUSH SALINAN
+        // Digunakan untuk menyalin pesanan ke riwayat.
+        // ID pesanan tetap sama.
         // =====================================================
 
         void pushSalinan(Pesanan^ sumber)
@@ -141,12 +150,12 @@ namespace JokiTask
 
             salinan->next = top;
             top = salinan;
+
             jumlah++;
         }
 
         // =====================================================
         // SET ID BERIKUTNYA
-        // Dipakai setelah data database selesai dimuat.
         // =====================================================
 
         void setNextId(int idBerikutnya)
@@ -168,7 +177,7 @@ namespace JokiTask
 
         // =====================================================
         // POP
-        // Mengeluarkan TOP dari Stack.
+        // Menghapus pesanan paling atas.
         // =====================================================
 
         bool pop()
@@ -179,11 +188,61 @@ namespace JokiTask
             }
 
             Pesanan^ data = top;
+
             top = data->next;
-            data = nullptr;
+            data->next = nullptr;
+
             jumlah--;
 
             return true;
+        }
+
+        // =====================================================
+        // HAPUS PESANAN BERDASARKAN ID
+        // Bisa menghapus TOP, tengah, maupun BOTTOM.
+        // =====================================================
+
+        bool hapusDenganId(int idPesanan)
+        {
+            if (top == nullptr)
+            {
+                return false;
+            }
+
+            // Jika pesanan berada di TOP.
+            if (top->id == idPesanan)
+            {
+                Pesanan^ data = top;
+
+                top = top->next;
+                data->next = nullptr;
+
+                jumlah--;
+
+                return true;
+            }
+
+            // Cari pesanan di tengah atau bawah.
+            Pesanan^ sekarang = top;
+
+            while (sekarang->next != nullptr)
+            {
+                if (sekarang->next->id == idPesanan)
+                {
+                    Pesanan^ data = sekarang->next;
+
+                    sekarang->next = data->next;
+                    data->next = nullptr;
+
+                    jumlah--;
+
+                    return true;
+                }
+
+                sekarang = sekarang->next;
+            }
+
+            return false;
         }
 
         // =====================================================

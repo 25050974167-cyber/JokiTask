@@ -459,6 +459,58 @@ namespace JokiTask
                 changedRows > 0;
         }
 
+
+        // =====================================================
+        // HAPUS PESANAN AKTIF BERDASARKAN ID
+        // =====================================================
+
+        static bool HapusPesanan(int id)
+        {
+            sqlite3* database = nullptr;
+
+            if (!OpenDatabase(&database))
+            {
+                return false;
+            }
+
+            const char* sql =
+                "DELETE FROM Pesanan "
+                "WHERE ID=? AND Status='Aktif';";
+
+            sqlite3_stmt* statement = nullptr;
+
+            int result = sqlite3_prepare_v2(
+                database,
+                sql,
+                -1,
+                &statement,
+                nullptr
+            );
+
+            if (result != SQLITE_OK)
+            {
+                sqlite3_close(database);
+                return false;
+            }
+
+            sqlite3_bind_int(
+                statement,
+                1,
+                id
+            );
+
+            result = sqlite3_step(statement);
+
+            int changedRows =
+                sqlite3_changes(database);
+
+            sqlite3_finalize(statement);
+            sqlite3_close(database);
+
+            return result == SQLITE_DONE &&
+                changedRows > 0;
+        }
+
         // =====================================================
         // LOAD PESANAN AKTIF KE STACK
         // =====================================================
